@@ -1,289 +1,167 @@
-class Graph {
+export const initialWindow = {xMin: -6.5, xMax: 6.5, yMin: -2, yMax: 2};
+export const format = n => Number.isFinite(n) ? String(Number(n.toPrecision(5))) : 'undefined';
 
-  constructor(ctx, xMin = -10, xMax = 10, yMin = -10, yMax = 10){
-    this.ctx = ctx;
-    this.canvas = ctx.canvas;
-    this.xMin = xMin;
-    this.xMax = xMax;
-    this.yMin = yMin;
-    this.yMax = yMax;
-    // for panning
-    this.mousedown = false;
-    this.clickPos = null;
-
-    // for tracing
-    this.trace = false;
-
-    // for derivative
-    this.derivative = false;
-
-    // for integral
-    this.integral = false;
-
-    this.width = this.canvas.width;
-    this.height = this.canvas.height;
-    // conversion to get pixels from raw x and y
-    // used for scaling
-    this.xConversion = this.canvas.width / (xMax - xMin);
-    this.yConversion = this.canvas.height / (yMin - yMax);
-
-  }
-
-  onLoad(){
-    var canvas = document.getElementById('canvas');
-    if (canvas.getContext) {
-      // translate changes the center of your canvas
-      // this.translateGraph();
-      this.drawAxis(1);
-    }
-  }
-
-  // drawing the axis
-
-  drawAxis(unitsPerTick){
-    event.preventDefault();
-    this.drawXAxis(unitsPerTick);
-    this.drawYAxis(unitsPerTick);
-  }
-
-  drawXAxis(unitsPerTick){
-    event.preventDefault();
-    // draw left ticks
-    let xPosL = this.convertXtoP(0);
-    const ticks = this.convertXtoP(unitsPerTick) - xPosL;
-    if (unitsPerTick > (this.xMax - this.xMin)) return null;
-    while (xPosL > this.convertXtoP(this.xMin)){
-      xPosL -= ticks;
-      this.ctx.fillStyle = 'black';
-      this.ctx.strokeStyle = 'rgb(240,240,240)';
-      this.ctx.beginPath();
-      this.ctx.moveTo((xPosL), this.width);
-      this.ctx.lineTo((xPosL), -1 * this.width);
-      this.ctx.stroke();
-      this.ctx.fillText(`${this.convertPtoX(xPosL)}`,(2 + xPosL),10);
-    }
-
-    // draw right ticks
-    let xPosR = this.convertXtoP(0);
-    while (xPosR < this.convertXtoP(this.xMax)){
-      xPosR += ticks;
-      this.ctx.fillStyle = 'black';
-      this.ctx.strokeStyle = 'rgb(240,240,240)';
-      this.ctx.beginPath();
-      this.ctx.moveTo((xPosR), this.width);
-      this.ctx.lineTo((xPosR), -1 * this.width);
-      this.ctx.stroke();
-      this.ctx.fillText(`${this.convertPtoX(xPosR)}`,(2 + xPosR),10);
-    }
-
-    //draw axis
-    this.ctx.strokeStyle = 'black';
-    this.ctx.beginPath();
-    this.ctx.moveTo(this.convertXtoP(this.xMin), this.convertYtoP(0));
-    this.ctx.lineTo(this.convertXtoP(this.xMax), this.convertYtoP(0));
-    this.ctx.stroke();
-
-  }
-
-  drawYAxis(unitsPerTick){
-    event.preventDefault();
-    // draw bot ticks
-    let yPosB = this.convertYtoP(0);
-    const ticks = this.convertYtoP(unitsPerTick) - yPosB;
-    if (unitsPerTick > (this.yMax - this.yMin)) return null;
-    while (yPosB < this.convertYtoP(this.yMin)){
-      yPosB -= ticks;
-      this.ctx.strokeStyle = 'rgb(240,240,240)';
-      this.ctx.fillStyle = 'black';
-      this.ctx.beginPath();
-      this.ctx.moveTo(this.height, (yPosB));
-      this.ctx.lineTo(-1 * this.height, (yPosB));
-      this.ctx.stroke();
-      this.ctx.fillText(`${this.convertPtoY(yPosB)}`,10, (-2 + yPosB));
-    }
-
-    // draw top ticks
-    let yPosT = this.convertYtoP(0);
-    while (yPosT > this.convertYtoP(this.yMax)){
-      yPosT += ticks;
-      this.ctx.strokeStyle = 'rgb(240,240,240)';
-      this.ctx.fillStyle = 'black';
-      this.ctx.beginPath();
-      this.ctx.moveTo(this.height, (yPosT));
-      this.ctx.lineTo(-1 * this.height, (yPosT));
-      this.ctx.stroke();
-      this.ctx.fillText(`${this.convertPtoY(yPosT)}`, 10, (-2 + yPosT));
-    }
-
-    // draw axis
-    this.ctx.strokeStyle = 'black';
-    this.ctx.beginPath();
-    // multiply by negative because canvas positive y goes down =(
-    this.ctx.moveTo(this.convertXtoP(0), this.convertYtoP(this.yMin));
-    this.ctx.lineTo(this.convertXtoP(0), this.convertYtoP(this.yMax));
-    this.ctx.stroke();
-
-  }
-
-  drawDots(x, y){
-    event.preventDefault();
-    this.ctx.strokeStyle = 'black';
-    this.ctx.beginPath();
-    this.ctx.arc(this.convertXtoP(x), this.convertYtoP(y),1,0,2*Math.PI);
-    this.ctx.stroke();
-  }
-
-  drawTracerDot(x, y){
-    event.preventDefault();
-    this.ctx.fillStyle = 'rgb(248, 170, 43)';
-    this.ctx.beginPath();
-    this.ctx.arc(this.convertXtoP(x), this.convertYtoP(y),5,0,2*Math.PI);
-    this.ctx.fill();
-  }
-
-  drawLine(xMin, xMax, yMin, yMax){
-    event.preventDefault();
-    this.ctx.beginPath();
-    this.ctx.moveTo(this.convertXtoP(xMin), this.convertYtoP(yMin));
-    this.ctx.lineTo(this.convertXtoP(xMax), this.convertYtoP(yMax));
-    this.ctx.stroke();
-  }
-
-  drawRec(x, y, deltaX, deltaY){
-    event.preventDefault();
-    const xPix = this.convertXtoP(x);
-    const yPix = this.convertYtoP(y);
-    const deltaXPix = this.convertXtoP(deltaX) - this.convertXtoP(0);
-    const deltaYPix = this.convertYtoP(0) - this.convertYtoP(deltaY);
-    this.ctx.fillStyle = 'black';
-    this.ctx.beginPath();
-    this.ctx.fillRect(xPix, yPix, deltaXPix, deltaYPix);
-
-  }
-
-
-
-  convertXtoP(x){
-      return parseFloat((x - this.xMin) * this.xConversion);
-  }
-
-  convertYtoP(y){
-      return parseFloat((y - this.yMax) * this.yConversion);
-  }
-
-  convertPtoX(xPixal){
-    return Math.round(((xPixal / this.xConversion) + this.xMin)*100)/100;
-  }
-
-  convertPtoY(yPixal){
-    return Math.round(((yPixal / this.yConversion) + this.yMax)*100)/100;
-  }
-
-  clearGraph(){
-    event.preventDefault();
-    this.ctx.clearRect(0,0,this.width, this.height);
-    this.xConversion = this.width / (this.xMax - this.xMin);
-    this.yConversion = this.height / (this.yMin - this.yMax);
-  }
-
-  resetWindow(xMin,xMax,yMin,yMax){
-    event.preventDefault();
-
-    if (xMax > xMin && yMax > yMin){
-      this.clearGraph();
-
-      if(xMin === 0){
-        this.xMin = xMin;
-      }
-      if(xMax === 0){
-        this.xMax = xMax;
-      }
-      if(yMin === 0){
-        this.yMin = yMin;
-      }
-      if(yMax === 0){
-        this.yMax = yMax;
-      }
-      this.xMin = xMin || this.xMin;
-      this.xMax = xMax || this.xMax;
-      this.yMin = yMin || this.yMin;
-      this.yMax = yMax || this.yMax;
-
-      this.clearGraph();
-    } else {
-      alert('Check Boundaries');
-    }
-
-  }
-
-  getMousePos(canvas){
-    event.preventDefault();
-    var rect = canvas.getBoundingClientRect();
-    return {
-      x: this.convertPtoX((event.clientX - rect.left)),
-      y: this.convertPtoY((event.clientY - rect.top))
-    };
-  }
-
-  panning(){
-    event.preventDefault();
-    if (this.mousedown === true){
-      const xCurr = this.getMousePos(canvas, event).x;
-      const yCurr = this.getMousePos(canvas, event).y;
-      // constant to lower the panning speed
-      const posDeltaX = (this.clickPos.x - xCurr)/1.2;
-      const posDeltaY = (this.clickPos.y - yCurr)/1.2;
-      this.clickPos.x = xCurr;
-      this.clickPos.y = yCurr;
-      const deltaX = this.xMax - this.xMin;
-      const deltaY = this.yMax - this.yMin;
-      this.xMin = this.xMin - posDeltaX;
-      this.yMin = this.yMin - posDeltaY;
-      this.xMax = this.xMin + deltaX;
-      this.yMax = this.yMin + deltaY;
-    }
-
-  }
-
-  zooming(){
-    event.preventDefault();
-    const scale = (event.deltaY) / 1000;
-    let prev_xMin = this.xMin;
-    let prev_xMax = this.xMax;
-    let prev_yMin = this.yMin;
-    let prev_yMax = this.yMax;
-
-    if (this.xMax - this.xMin > .1 && this.yMax - this.yMin > .1){
-      this.xMin = (this.xMin) - (this.xMin * scale);
-      this.xMax = (this.xMax) - (this.xMax * scale);
-      this.yMin = (this.yMin) - (this.yMin * scale);
-      this.yMax = (this.yMax) - (this.yMax * scale);
-    } else {
-      let scale_2 = (.101 + prev_xMin - prev_xMax) / (prev_xMin - prev_xMax);
-      this.xMin = prev_xMin - (prev_xMin * scale_2);
-      this.xMax = prev_xMax - (prev_xMax * scale_2);
-      this.yMin = prev_yMin - (prev_yMin * scale_2);
-      this.yMax = prev_yMax - (prev_yMax * scale_2);
-    }
-  }
-
-// xMin - (xMin * scale)> .1
-// xMin (1-scale) > .1
-// 1-scale > .1/xMin
-// 1 - .1/xMin = scale
-
-  onClick(){
-    event.preventDefault();
-    this.clickPos = this.getMousePos(canvas, event);
-    this.mousedown = true;
-  }
-
-  offPanning(){
-    event.preventDefault();
-    this.mousedown = false;
-  }
-
-
+function spacing(range, size) {
+  const target = range / Math.max(2, size / 55);
+  const power = Math.pow(10, Math.floor(Math.log10(target)));
+  const fraction = target / power;
+  return (fraction < 1.5 ? 1 : fraction < 3.5 ? 2 : fraction < 7.5 ? 5 : 10) * power;
 }
 
-export default Graph;
+export default class Graph {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.bounds = Object.assign({}, initialWindow);
+    this.samples = 1000;
+    this.tick = 0;
+    this.traceX = 0;
+    this.resize();
+  }
+
+  resize() {
+    this.width = this.canvas.clientWidth;
+    this.height = this.canvas.clientHeight;
+    const ratio = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(this.width * ratio);
+    this.canvas.height = Math.round(this.height * ratio);
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  pixelX(x) { return (x - this.bounds.xMin) / (this.bounds.xMax - this.bounds.xMin) * this.width; }
+  pixelY(y) { return (this.bounds.yMax - y) / (this.bounds.yMax - this.bounds.yMin) * this.height; }
+  point(x, y) {
+    const b = this.bounds;
+    return {x: b.xMin + x / this.width * (b.xMax - b.xMin), y: b.yMax - y / this.height * (b.yMax - b.yMin)};
+  }
+
+  line(x1, y1, x2, y2, color, width = 1) {
+    const c = this.ctx;
+    c.beginPath();
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.stroke();
+  }
+
+  drawGrid() {
+    const {ctx: c, width: w, height: h, bounds: b} = this;
+    const axisX = this.pixelX(0), axisY = this.pixelY(0);
+    const labelX = Math.min(w - 17, Math.max(28, axisX - 7));
+    const labelY = Math.min(h - 5, Math.max(16, axisY + 15));
+    c.clearRect(0, 0, w, h);
+    c.font = '11px Geist, system-ui, sans-serif';
+    const axis = (min, max, size, vertical) => {
+      const step = this.tick || spacing(max - min, size);
+      const minor = step / 4;
+      const labelEvery = Math.max(1, Math.ceil(30 / (step * size / (max - min))));
+      const first = Math.ceil(min / minor);
+      const last = Math.floor(max / minor);
+      if (last - first > 2000 || !Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return;
+      for (let i = first; i <= last; i++) {
+        const value = i * minor;
+        const pos = vertical ? this.pixelX(value) : this.pixelY(value);
+        const major = i % 4 === 0;
+        const color = major ? '#dfdce9' : '#eeecf4';
+        if (vertical) this.line(pos, 0, pos, h, color, major ? 1 : 0.7);
+        else this.line(0, pos, w, pos, color, major ? 1 : 0.7);
+        if (!major || i === 0 || i % (4 * labelEvery) !== 0 || pos < 14 || pos > size - 16) continue;
+        c.fillStyle = '#797486';
+        c.textAlign = vertical ? 'center' : 'right';
+        c.fillText(format(value).replace('-', '−'), vertical ? pos : labelX, vertical ? labelY : pos + 4);
+      }
+    };
+    axis(b.xMin, b.xMax, w, true);
+    axis(b.yMin, b.yMax, h, false);
+    const ink = '#898393';
+    this.line(0, axisY, w, axisY, ink);
+    this.line(axisX, 0, axisX, h, ink);
+    c.fillStyle = ink;
+    c.font = 'italic 14px Georgia, serif';
+    c.textAlign = 'right';
+    if (axisY > 14 && axisY < h) {
+      c.fillText('x', w - 9, axisY - 8);
+      this.line(w - 6, axisY - 3, w - 1, axisY, ink);
+      this.line(w - 6, axisY + 3, w - 1, axisY, ink);
+    }
+    if (axisX >= 0 && axisX < w - 12) {
+      c.fillText('y', axisX + 14, 14);
+      this.line(axisX - 3, 6, axisX, 1, ink);
+      this.line(axisX + 3, 6, axisX, 1, ink);
+    }
+    c.font = '11px Geist, system-ui, sans-serif';
+    c.fillText('0', axisX - 6, axisY + 15);
+  }
+
+  drawCurve(eq) {
+    const {ctx: c, width: w, height: h} = this;
+    const baseline = Math.max(-1, Math.min(h + 1, this.pixelY(0)));
+    let path, firstX, lastX, previous;
+    const finish = () => {
+      if (!path) return;
+      c.lineWidth = 2.8;
+      c.strokeStyle = '#7950cb';
+      c.stroke(path);
+      path.lineTo(lastX, baseline);
+      path.lineTo(firstX, baseline);
+      path.closePath();
+      c.fillStyle = 'rgba(141, 100, 209, .075)';
+      c.fill(path);
+      path = null;
+    };
+    for (let i = 0; i <= this.samples; i++) {
+      const px = i * w / this.samples;
+      const x = this.point(px, 0).x;
+      const py = this.pixelY(eq.value(x));
+      if (!Number.isFinite(py) || py < -h * 3 || py > h * 4) { finish(); continue; }
+      if (path && Math.abs(previous - py) > h) {
+        const midpointY = this.pixelY(eq.value(x - (this.bounds.xMax - this.bounds.xMin) / this.samples / 2));
+        if (!Number.isFinite(midpointY) || Math.abs(midpointY - (previous + py) / 2) > h / 2) finish();
+      }
+      if (!path) { path = new Path2D(); path.moveTo(px, py); firstX = px; }
+      else path.lineTo(px, py);
+      previous = py;
+      lastX = px;
+    }
+    finish();
+  }
+
+  drawArea(eq, start, end, count) {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !Number.isInteger(count) || count < 1 || count > 10000) return NaN;
+    let total = 0;
+    const dx = (end - start) / count;
+    this.ctx.fillStyle = '#9462d83d';
+    const base = this.pixelY(0);
+    for (let i = 0; i < count; i++) {
+      const x = start + i * dx;
+      const y = eq.value(x);
+      if (!Number.isFinite(y)) return NaN;
+      const px = this.pixelX(x), py = this.pixelY(y);
+      this.ctx.fillRect(px, py, this.pixelX(x + dx) - px, base - py);
+      total += Math.abs(y * dx);
+    }
+    return total;
+  }
+
+  drawTrace(eq, tangent) {
+    const x = this.traceX, y = eq.value(x);
+    if (!Number.isFinite(y)) return;
+    const c = this.ctx;
+    if (tangent) {
+      const m = eq.slope(x);
+      if (Number.isFinite(m)) {
+        c.setLineDash([6, 4]);
+        this.line(0, this.pixelY(y + m * (this.bounds.xMin - x)), this.width, this.pixelY(y + m * (this.bounds.xMax - x)), '#b1742d', 2);
+        c.setLineDash([]);
+      }
+    }
+    c.beginPath();
+    c.arc(this.pixelX(x), this.pixelY(y), 5, 0, Math.PI * 2);
+    c.fillStyle = '#7950cb';
+    c.fill();
+    c.strokeStyle = 'white';
+    c.lineWidth = 2;
+    c.stroke();
+  }
+}

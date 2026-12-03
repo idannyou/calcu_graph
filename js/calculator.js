@@ -1,248 +1,199 @@
-import MathQuill from 'mathquill/build/mathquill';
-import Graph from './graph';
+import $ from 'jquery/dist/jquery.min';
+import Graph, {initialWindow, format} from './graph';
 import Equation from './equation';
-import View from './view';
+import {drawIllustrations, presets} from './view';
 
-const plotXY = function(graph, equation, view){
-  event.preventDefault();
-  const numPoints = parseInt($('#numPoints')[0].value) || 1000;
-  const unitsPerTick = parseFloat($('#unitTicks')[0].value) || tickSize(graph);
-  if (graph.xMax > graph.xMin && graph.yMax > graph.yMin){
+window.jQuery = $;
+require('mathquill/build/mathquill.min');
 
-    graph.clearGraph();
-    graph.drawAxis(unitsPerTick);
-    const deltaX = ((graph.xMax - graph.xMin) / numPoints);
-    // finding x_graph_min and x_graph_max
-    let x, y;
-    let xArray = [];
-    for (let i = 0; i < numPoints; i++) {
-      x = (graph.xMin)+ (deltaX * i);
-      y = equation.extractY(x);
-      if(y >= graph.yMin && y <= graph.yMax){
-        xArray.push(x);
-      }
-    }
-    // new delta X
-    let xMin = xArray[0];
-    let newDeltaX = ((xArray[xArray.length - 1] - xMin) / numPoints);
+const el = id => document.getElementById(id);
+const canvas = el('canvas');
+const graph = new Graph(canvas);
+let equation, field, frame;
+const boundsKeys = Object.keys(initialWindow);
+const buttons = document.querySelectorAll('[data-preset]');
 
-    for (let i = 0; i < numPoints; i++) {
-      x = (xMin)+ (newDeltaX * i);
-      y = equation.extractY(x);
-      graph.drawDots(x, y);
-    }
-    view.displayMinMax(graph);
+function render() {
+  graph.drawGrid();
+  if (equation) graph.drawCurve(equation);
+  if (el('integral').checked) {
+    const area = equation && graph.drawArea(equation, el('lBound').valueAsNumber, el('uBound').valueAsNumber, el('nRec').valueAsNumber);
+    el('area').textContent = Number.isFinite(area) ? 'Area ≈ ' + format(area) : 'Check the function, bounds, and rectangle count.';
   }
-};
-
-const tickSize= function(graph){
-    let delta = graph.xMax - graph.xMin;
-
-    if (delta > 200) return 10 ** (Math.floor(Math.log10(delta))-1) * 5;
-    if (delta > 40) return 5;
-    if (delta < 2) return 10**Math.floor(Math.log10(delta/2));
-    return 1;
-};
-
-const plotTanLine = function(graph, equation, view, currX, currY){
-  event.preventDefault();
-  const m = equation.extractDyDx(currX);
-  const xMin = graph.xMin;
-  const xMax = graph.xMax;
-  const yMin = equation.extractTanLine(m, currX, currY, xMin);
-  const yMax = equation.extractTanLine(m, currX, currY, xMax);
-  graph.drawLine(xMin, xMax, yMin, yMax);
-  view.displayDerivative(equation);
-};
-
-const tracing = function(graph, equation, view){
-  event.preventDefault();
-  if (graph.trace === true){
-    const x = graph.getMousePos(canvas).x;
-    const y = equation.extractY(x);
-    graph.drawTracerDot(x,y);
-    view.displayTracer(x,y);
-
-    if(graph.derivative){
-      plotTanLine(graph, equation, view, x, y);
+  if (el('tracer').checked) {
+    const x = graph.traceX, y = equation ? equation.value(x) : NaN;
+    el('tCoordinate').textContent = '(' + format(x) + ', ' + format(y) + ')';
+    const tangent = el('derivative').checked;
+    if (equation) graph.drawTrace(equation, tangent);
+    if (tangent) {
+      const m = equation ? equation.slope(x) : NaN, b = y - m * x;
+      el('tangent').textContent = Number.isFinite(b) ? 'y = ' + format(m) + 'x ' + (b < 0 ? '− ' : '+ ') + format(Math.abs(b)) : 'Tangent undefined';
     }
-
   }
-};
-
-const area = function(graph, equation){
-  event.preventDefault();
-  if (graph.integral === true){
-    const xStart = parseFloat($('#lBound')[0].value);
-    const xEnd = parseFloat($('#uBound')[0].value);
-    const numRec = parseInt($('#nRec')[0].value);
-    const deltaX = equation.deltaX(xStart, xEnd, numRec);
-    let area = 0;
-    for (let i = 0; i < numRec; i++) {
-      const currX = xStart + i * deltaX;
-      const currY = equation.extractY(currX);
-      graph.drawRec(currX, currY, deltaX, currY);
-      area += Math.abs(deltaX * currY);
-    }
-    $('#area')[0].value = Math.round(area * 100) / 100;
-  }
-};
-
-const handleTracerOn = function(){
-  $('#tCoordinate').removeClass('hidden');
-  $("#derivative").removeAttr("disabled");
-};
-
-const handleTracerOff = function(graph){
-  $('#tCoordinate').addClass('hidden');
-  $("#derivative")[0].checked = false;
-  $("#derivative").attr("disabled", true);
-  handleDerivativeOff(graph);
-};
-
-const handleDerivativeOn = function(){
-  $('.derivative').removeClass('hidden');
 }
 
-const handleDerivativeOff = function(graph){
-  $('.derivative').addClass('hidden');
-  graph.derivative = false;
+function redraw() {
+  if (!frame) frame = requestAnimationFrame(() => { frame = null; render(); });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const ctx = canvas.getContext('2d');
-  const eq = document.getElementById('latex').innerHTML;
-  const graph = new Graph(ctx);
-  const equation = new Equation(eq);
-  const view = new View(graph, equation);
-  graph.onLoad();
+function updateEquation(editor) {
+  let message = '';
+  try { equation = new Equation(editor); }
+  catch (_) { equation = null; message = editor.latex() ? 'Check the expression and use x as the variable.' : 'Enter a function of x.'; }
+  el('equation-error').textContent = message;
+  el('equation-error').hidden = !message;
+  el('plot-expression').textContent = equation ? 'f(x) = ' + equation.label : 'No function';
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(editor.latex() === presets[b.dataset.preset].latex)));
+  redraw();
+}
 
-  // Event Listeners
-
-  //update Equation
-  $('#textSpan').on('DOMSubtreeModified', () => {
-    equation.extractEquation();
-  });
-
-  // re-render graph
-  $('#textSpan').on('DOMSubtreeModified', () => plotXY(graph, equation, view));
-
-  // gets number of points and space between ticks
-  $('#numPoints').on('change', () => plotXY(graph, equation, view));
-  $('#unitTicks').on('change', () => plotXY(graph, equation, view));
-
-  //reset window
-  $('.reset').on('click', () => {
-    graph.resetWindow(-10, 10, -10, 10);
-    plotXY(graph, equation, view);
-  });
-
-  //min max changes
-  $('#xMin').on('change', () => {
-    const xMin = parseFloat(document.getElementById('xMin').value);
-    graph.resetWindow(xMin, graph.xMax, graph.yMin, graph.yMax);
-    plotXY(graph, equation, view);
-  });
-  $('#xMax').on('change', () => {
-    const xMax = parseFloat(document.getElementById('xMax').value);
-    graph.resetWindow(graph.xMin, xMax, graph.yMin, graph.yMax);
-    plotXY(graph, equation, view);
-  });
-  $('#yMin').on('change', () => {
-    const yMin = parseFloat(document.getElementById('yMin').value);
-    graph.resetWindow(graph.xMin, graph.xMax, yMin, graph.yMax);
-    plotXY(graph, equation, view);
-  });
-  $('#yMax').on('change', () => {
-    const yMax = parseFloat(document.getElementById('yMax').value);
-    graph.resetWindow(graph.xMin, graph.xMax, graph.yMin, yMax);
-    plotXY(graph, equation, view);
-  });
-
-  //initial min max values
-  view.displayInitialMinMax(graph);
-  //
-
-  // coordinate
-  canvas.addEventListener('mousemove', () => view.displayCoordinate(graph.getMousePos(canvas)));
-
-  // panning
-  $('#canvas').mousedown( () => {
-    graph.onClick();
-  });
-
-  $('#canvas').mousemove(() => {
-    graph.panning();
-    plotXY(graph, equation, view);
-    tracing(graph, equation, view);
-  });
-
-  $(document).on('mouseup', () =>{
-    graph.offPanning();
-  });
-
-  // zooming
-
-  $('#canvas').on('wheel', () => {
-    graph.zooming();
-    plotXY(graph, equation, view);
-  });
-
-  //tracing
-  $('#tracer').on('click', ()=> {
-    graph.trace = document.getElementById('tracer').checked;
-    (graph.trace)? handleTracerOn() :
-      handleTracerOff(graph);
-  });
-
-  //derivatives
-  $('#derivative').on('click', ()=> {
-    graph.derivative = document.getElementById('derivative').checked;
-    (graph.derivative)? handleDerivativeOn() :
-      handleDerivativeOff(graph);
-  });
-
-  // integral
-  $('#integral').on('click', ()=> {
-    graph.integral = document.getElementById('integral').checked;
-    if (graph.integral){
-      $('.nRec').removeClass('hidden');
-      $('.lBound').removeClass('hidden');
-      $('.uBound').removeClass('hidden');
-      $('.area').removeClass('hidden');
-    } else {
-      $('.nRec').addClass('hidden');
-      $('.lBound').addClass('hidden');
-      $('.uBound').addClass('hidden');
-      $('.area').addClass('hidden');
-      $('.nRec')[1].value = 0;
-      $('.lBound')[1].value = 0;
-      $('.uBound')[1].value = 0;
-      $('.area')[1].value = 0;
-    }
-
-  });
-
-  $('#canvas').mousemove(() => {
-    area(graph,equation);
-  });
-
-  // instructions
-  $('#howtouse').on('click', () => {
-    view.displayHow('howtouse');
-  });
-
-  $('#howtoinput').on('click', () => {
-    view.displayHow('howtoinput');
-  });
-
-  $('#howtoder').on('click', () => {
-    view.displayHow('howtoder');
-  });
-
-  $('#howtoarea').on('click', () => {
-    view.displayHow('howtoarea');
-  });
-
-
+field = window.MathQuill.getInterface(2).MathField(el('math-field'), {
+  autoCommands: 'pi sqrt',
+  autoOperatorNames: 'sin cos tan sec csc cot arcsin arccos arctan sinh cosh tanh ln log abs exp',
+  handlers: {edit: updateEquation, enter: editor => { updateEquation(editor); editor.blur(); }}
 });
+el('math-field').querySelector('textarea').setAttribute('aria-labelledby', 'equation-label');
+document.querySelector('.equation-box').addEventListener('click', () => field.focus());
+el('equation-label').addEventListener('click', () => field.focus());
+el('plot').addEventListener('click', () => {
+  updateEquation(field);
+  if (equation) {
+    canvas.focus({preventScroll: true});
+    canvas.scrollIntoView({block: 'nearest'});
+  } else field.focus();
+});
+
+function syncBounds() {
+  boundsKeys.forEach(key => { el(key).value = Number(graph.bounds[key].toPrecision(10)); });
+  el('settings-error').hidden = true;
+  redraw();
+}
+function reset() {
+  graph.bounds = Object.assign({}, initialWindow);
+  graph.traceX = 0;
+  el('coordinate').textContent = 'x: 0.00   y: 0.00';
+  syncBounds();
+}
+
+buttons.forEach(button => button.addEventListener('click', () => {
+  field.latex(presets[button.dataset.preset].latex);
+  reset();
+  canvas.scrollIntoView({block:'nearest', behavior: 'instant'});
+}));
+el('reset').addEventListener('click', reset);
+
+function zoom(factor, x, y) {
+  const b = graph.bounds;
+  const w = (b.xMax - b.xMin) * factor, h = (b.yMax - b.yMin) * factor;
+  if (w < 0.0001 || h < 0.0001 || w > 1e9 || h > 1e9) return;
+  graph.bounds = {xMin: x + (b.xMin - x) * factor, xMax: x + (b.xMax - x) * factor,
+    yMin: y + (b.yMin - y) * factor, yMax: y + (b.yMax - y) * factor};
+  syncBounds();
+}
+function zoomCenter(factor) {
+  const center = graph.point(graph.width / 2, graph.height / 2);
+  zoom(factor, center.x, center.y);
+}
+el('zoom-in').addEventListener('click', () => zoomCenter(0.8));
+el('zoom-out').addEventListener('click', () => zoomCenter(1.25));
+function pointer(event) {
+  const r = canvas.getBoundingClientRect();
+  return graph.point(event.clientX - r.left, event.clientY - r.top);
+}
+canvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  const p = pointer(event);
+  zoom(Math.exp(Math.max(-0.4, Math.min(0.4, event.deltaY * 0.002))), p.x, p.y);
+}, {passive:false});
+
+function pan(dx, dy) {
+  const b = graph.bounds;
+  const x = dx / graph.width * (b.xMax - b.xMin), y = dy / graph.height * (b.yMax - b.yMin);
+  graph.bounds = {xMin: b.xMin - x, xMax: b.xMax - x, yMin: b.yMin + y, yMax: b.yMax + y};
+  syncBounds();
+}
+function inspect(event) {
+  const p = pointer(event);
+  el('coordinate').textContent = 'x: ' + p.x.toFixed(2) + '   y: ' + p.y.toFixed(2);
+  if (el('tracer').checked) { graph.traceX = p.x; redraw(); }
+}
+const contacts = new Map();
+function pinchGeometry() {
+  const [first, second] = Array.from(contacts.values());
+  return {clientX: (first.x + second.x) / 2, clientY: (first.y + second.y) / 2,
+    distance: Math.hypot(first.x - second.x, first.y - second.y)};
+}
+canvas.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || contacts.size >= 2) return;
+  canvas.setPointerCapture(event.pointerId);
+  contacts.set(event.pointerId, {x: event.clientX, y: event.clientY});
+  if (contacts.size === 1) inspect(event);
+});
+canvas.addEventListener('pointermove', event => {
+  const previous = contacts.get(event.pointerId);
+  if (!previous) {
+    if (!contacts.size && event.pointerType === 'mouse') inspect(event);
+    return;
+  }
+  const before = contacts.size === 2 && pinchGeometry();
+  contacts.set(event.pointerId, {x: event.clientX, y: event.clientY});
+  if (before) {
+    const after = pinchGeometry();
+    const center = pointer(before);
+    if (before.distance && after.distance) zoom(before.distance / after.distance, center.x, center.y);
+    pan(after.clientX - before.clientX, after.clientY - before.clientY);
+  } else {
+    pan(event.clientX - previous.x, event.clientY - previous.y);
+    inspect(event);
+  }
+});
+canvas.addEventListener('lostpointercapture', event => contacts.delete(event.pointerId));
+canvas.addEventListener('keydown', event => {
+  const move = {ArrowLeft:[36,0], ArrowRight:[-36,0], ArrowUp:[0,36], ArrowDown:[0,-36]};
+  if (move[event.key]) pan(...move[event.key]);
+  else if (['+', '='].includes(event.key)) zoomCenter(.8);
+  else if (event.key === '-') zoomCenter(1.25);
+  else return;
+  event.preventDefault();
+});
+
+['tracer','derivative','integral'].forEach(id => el(id).addEventListener('change', () => {
+  if (id === 'derivative' && el(id).checked) el('tracer').checked = true;
+  if (!el('tracer').checked) el('derivative').checked = false;
+  el('tCoordinate').hidden = !el('tracer').checked;
+  el('tangent').hidden = !el('derivative').checked;
+  el('area-controls').hidden = !el('integral').checked;
+  redraw();
+}));
+['lBound','uBound','nRec'].forEach(id => el(id).addEventListener('input', redraw));
+
+document.querySelector('.settings').addEventListener('change', () => {
+  const next = {};
+  boundsKeys.forEach(key => { next[key] = el(key).valueAsNumber; });
+  const samples = el('numPoints').valueAsNumber;
+  const tick = el('unitTicks').value ? el('unitTicks').valueAsNumber : 0;
+  let error = '';
+  if (!boundsKeys.every(key => Number.isFinite(next[key])) || next.xMin >= next.xMax || next.yMin >= next.yMax) error = 'Each maximum must be greater than its minimum.';
+  else if (!Number.isInteger(samples) || samples < 2 || samples > 20000) error = 'Choose between 2 and 20,000 sample points.';
+  else if (el('unitTicks').value && !(tick > 0)) error = 'Use positive tick spacing, or leave it empty for automatic spacing.';
+  el('settings-error').textContent = error;
+  el('settings-error').hidden = !error;
+  if (error) return;
+  graph.bounds = next;
+  graph.samples = samples;
+  graph.tick = tick;
+  redraw();
+});
+const guide = el('guide');
+el('guide-open').addEventListener('click', () => guide.showModal());
+el('guide-close').addEventListener('click', () => guide.close());
+guide.addEventListener('click', event => {
+  const r = guide.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) guide.close();
+});
+
+drawIllustrations();
+field.latex(presets.sine.latex);
+reset();
+new ResizeObserver(() => { graph.resize(); redraw(); }).observe(canvas);
+document.fonts.ready.then(redraw);

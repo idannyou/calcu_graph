@@ -1,242 +1,93 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <title>Graphing Calculator · CalcuGraph</title>
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="stylesheet" href="./css/mathquill.css">
+  <link rel="stylesheet" href="./css/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="./css/calculator.css">
+  <script defer src="./js/bundle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a class="brand" href="./" aria-label="CalcuGraph home"><span class="brand-mark" aria-hidden="true"><canvas id="brand-wave" width="72" height="72"></canvas></span>CalcuGraph</a>
+      <nav aria-label="Resources">
+        <button id="guide-open" class="nav-link"><i class="fa fa-book" aria-hidden="true"></i> Quick guide</button>
+        <span class="nav-divider"></span>
+        <a class="github" href="https://github.com/idannyou/calcu_graph" aria-label="CalcuGraph on GitHub"><i class="fa fa-github" aria-hidden="true"></i></a>
+      </nav>
+    </div>
+  </header>
 
-    <title>CalcuGraph</title>
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div><h1 id="page-title">Graphing <em>Calculator</em></h1>
+        <p>Plot a function, trace its curve, and explore the math.</p></div>
+      <canvas id="surface" width="530" height="152" aria-hidden="true"></canvas>
+    </section>
 
-    <!-- jQuery -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-
-    <!-- bundle -->
-    <script src='./js/bundle.js' charset="utf-8"></script>
-
-    <!-- css -->
-    <link rel="stylesheet" href="./css/mathquill.css"/>
-    <link rel="stylesheet" href="./css/calculator.css"/>
-
-    <!-- icons -->
-    <link rel="shortcut icon" type="image/x-icon" href="./images/favicon.ico"/>
-    <link rel="stylesheet" href="./css/font-awesome/css/font-awesome.min.css"/>
-
-
-  </head>
-  <body class='calculator'>
-
-
-    <div class='content'>
-      <h1 class='heading'> CalcuGraph </h1>
-      <div class='mathinputs'>
-        <div class=graphfunctions>
-          <div class=graphreset>
-            <canvas id='canvas' width='500' height='500'></canvas>
-            <div class='buttons'>
-              <button class='reset'>RESET WINDOW</button>
-              <button id='howtouse'>
-                HOW TO CALCUGRAPH
-              </button>
-              <button id='howtoinput'>
-                INPUTS
-              </button>
-              <button id='howtoder'>
-                DERIVATIVE
-              </button>
-              <button id='howtoarea'>
-                AREA
-              </button>
-            </div>
-          </div>
-          <div>
-            <div>
-
-              <p>F(x) = <span id="math-field"></span></p>
-              <p hidden>LaTeX of what you typed: <span id="latex"></span></p>
-              <p hidden>Text of what you typed: <span id="textSpan"></span></p>
-
-
-              <script>
-                var mathFieldSpan = document.getElementById('math-field');
-                var latexSpan = document.getElementById('latex');
-                var textSpan = document.getElementById('textSpan');
-
-                var MQ = MathQuill.getInterface(2);
-                var mathField = MQ.MathField(mathFieldSpan, {
-                  spaceBehavesLikeTab: true,
-                  autoCommands: 'pi theta sqrt sum',
-                  handlers: {
-                    edit: function() {
-                      latexSpan.textContent = mathField.latex();
-                      textSpan.textContent = replaceText(mathField.text());
-                    }
-                  }
-                });
-
-                let replaceText = function(txt) {
-                 txt = txt.replace("\\l*o*g *", "log10");
-                 txt = txt.replace("\\l*n *", "log");
-                 txt = txt.replace("\\s*i*n *", "sin");
-                 txt = txt.replace("\\c*o*s *", "cos");
-                 txt = txt.replace("\\t*a*n *", "tan");
-                 txt = txt.replace("\\s*i*n ^-1", "asin");
-                 txt = txt.replace("\\c*o*s ^-1", "acos");
-                 txt = txt.replace("\\t*a*n ^-1", "atan");
-                 txt = txt.replace("a*b*s*", "abs");
-                 txt = txt.replace("(*", "(");
-                 txt = txt.replace("*)", ")");
-                 return txt;
-                }
-              </script>
-
-            </div>
-
-            <div class='numPoints'>
-              <label for="numPoints"> Number of Points
-              </label>
-              <input id='numPoints' type="text"> </input>
-            </div>
-
-            <div class='unitTicks'>
-              <label for="unitTicks"> Size Between Ticks
-              </label>
-              <input id='unitTicks' type="text"> </input>
-            </div>
-
-            <div class='minmax bounds'>
-              <div class='xmin'>
-                <label for="xMin"> X Min
-                </label>
-                <input id='xMin' type="text"></input>
-              </div>
-              <div class='xmax'>
-                <label for="xMax"> X Max
-                </label>
-                <input id='xMax' type="text"></input>
-              </div>
-              <div class='ymin'>
-                <label for="yMin"> Y Min
-                </label>
-                <input id='yMin' type="text"></input>
-              </div>
-              <div class='ymax'>
-                <label for="yMax"> Y Max
-                </label>
-                <input id='yMax' type="text"></input>
-              </div>
-            </div>
-
-            <div class='coordinate'>
-              <div class='mousecoordinate'>
-                <label for="coordinate"> Mouse Coordinate
-                </label>
-                <input id='coordinate' type="text" disabled></input>
-              </div>
-
-              <div>
-                <input id='tracer' type="checkbox"></input>
-                <label for="tracer">Tracer Coordinate
-                </label>
-                <input id='tCoordinate' class='hidden' type="text" disabled></input>
-              </div>
-
-              <div>
-                <input id='derivative' type="checkbox" disabled></input>
-                <label for="derivative">Derivative
-                </label>
-                <input class='derivative hidden' type='text' disabled></input>
-              </div>
-            </div>
-
-
-            <div>
-              <div class = 'integral'>
-                <input id='integral' type="checkbox"></input>
-                <label for="integral">Area Under the Curve
-                </label>
-              </div>
-
-              <div class='bounds'>
-                <div>
-                  <label for="nRec" class='nRec hidden'> Number of Rectangles
-                  </label>
-                  <input id='nRec' class='nRec hidden' type="text"></input>
-                </div>
-
-                <div>
-                  <label for="lBound" class='lBound hidden'> Lower Bound
-                  </label>
-                  <input id='lBound' class='lBound hidden' type="text"></input>
-                </div>
-
-                <div>
-                  <label for="uBound" class='uBound hidden'> Upper Bound
-                  </label>
-                  <input id='uBound' class='uBound hidden' type="text"></input>
-                </div>
-
-                <div>
-                  <label for="area" class='area hidden'> Area
-                  </label>
-                  <input id='area' class='area hidden' type="text" disabled></input>
-                </div>
-              </div>
-
-            </div>
-
+    <div class="workspace">
+      <section class="panel plot-card" aria-labelledby="plot-heading">
+        <div class="panel-heading plot-heading">
+          <h2 id="plot-heading"><span class="plane-icon" aria-hidden="true">⊞</span>Graph view</h2>
+          <button class="reset-btn" id="reset"><i class="fa fa-undo" aria-hidden="true"></i> Reset view</button>
+        </div>
+        <div class="plot-stage">
+          <canvas id="canvas" tabindex="0" aria-label="Interactive function graph. Use arrow keys to pan and plus or minus to zoom."></canvas>
+          <div class="legend" aria-hidden="true"><span></span><span id="plot-expression"></span></div>
+          <div class="zoom">
+            <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
           </div>
         </div>
+        <div class="plot-foot"><span class="gestures"><i class="fa fa-hand-paper-o" aria-hidden="true"></i> Drag to pan <span class="hint-dot">·</span> <span class="zoom-hint">Scroll to zoom</span><span class="touch-hint">Pinch to zoom</span></span><span id="coordinate">x: 0.00 &nbsp; y: 0.00</span></div>
+      </section>
 
+      <aside class="panel controls" aria-label="Graph controls">
+        <div class="panel-heading"><h2><span class="function-icon" aria-hidden="true">ƒ</span>Function editor</h2></div>
+        <div class="editor">
+          <label id="equation-label">Equation</label>
+          <div class="equation-box"><span aria-hidden="true">f (x) =</span><span id="math-field"></span></div>
+          <p id="equation-error" role="status" hidden></p>
+          <button id="plot" class="primary"><i class="fa fa-line-chart" aria-hidden="true"></i>Plot function</button>
+        </div>
+        <section class="analysis">
+          <h3>Analysis tools</h3>
+          <label class="tool"><span class="tool-symbol" aria-hidden="true">⌖</span><span>Trace point</span><input id="tracer" aria-label="Trace point" type="checkbox" role="switch"><span class="switch"></span></label>
+          <output class="result" id="tCoordinate" hidden></output>
+          <label class="tool"><span class="tool-symbol math" aria-hidden="true">ƒ′</span><span>Tangent line</span><input id="derivative" aria-label="Tangent line" type="checkbox" role="switch"><span class="switch"></span></label>
+          <output class="result" id="tangent" hidden></output>
+          <label class="tool"><span class="tool-symbol math" aria-hidden="true">∫</span><span>Area under curve</span><input id="integral" aria-label="Area under curve" type="checkbox" role="switch"><span class="switch"></span></label>
+          <div id="area-controls" hidden><div class="fields"><label>Lower bound<input id="lBound" type="number" step="any" value="0"></label><label>Upper bound<input id="uBound" type="number" step="any" value="3"></label><label>Rectangles<input id="nRec" type="number" min="1" max="10000" value="50"></label></div><output id="area" class="result"></output></div>
+        </section>
+        <details class="settings"><summary><i class="fa fa-sliders" aria-hidden="true"></i>Graph settings<i class="fa fa-angle-down" aria-hidden="true"></i></summary>
+          <div class="fields"><label>x minimum<input id="xMin" type="number" step="any"></label><label>x maximum<input id="xMax" type="number" step="any"></label><label>y minimum<input id="yMin" type="number" step="any"></label><label>y maximum<input id="yMax" type="number" step="any"></label><label>Sample points<input id="numPoints" type="number" min="2" max="20000" value="1000"></label><label>Tick spacing<input id="unitTicks" type="number" step="any" min="0" placeholder="Auto"></label></div>
+          <p id="settings-error" role="status" hidden></p>
+        </details>
+      </aside>
+    </div>
 
-
+    <section class="examples" aria-labelledby="examples-heading">
+      <div class="library-heading"><h2 id="examples-heading">Function library</h2><span>Choose an example to plot</span></div>
+      <div class="library">
+        <button class="example violet" data-preset="sine" aria-pressed="true"><span class="preview"><canvas aria-hidden="true"></canvas></span><span><strong>Sine wave</strong><em>sin(x)</em></span><span class="pick-icon" aria-hidden="true"></span></button>
+        <button class="example orange" data-preset="quadratic" aria-pressed="false"><span class="preview"><canvas aria-hidden="true"></canvas></span><span><strong>Quadratic</strong><em>x²</em></span><span class="pick-icon" aria-hidden="true"></span></button>
+        <button class="example teal" data-preset="cubic" aria-pressed="false"><span class="preview"><canvas aria-hidden="true"></canvas></span><span><strong>Cubic</strong><em>x³</em></span><span class="pick-icon" aria-hidden="true"></span></button>
+        <button class="example blue" data-preset="absolute" aria-pressed="false"><span class="preview"><canvas aria-hidden="true"></canvas></span><span><strong>Absolute value</strong><em>|x|</em></span><span class="pick-icon" aria-hidden="true"></span></button>
       </div>
-    </div>
-    <footer class="footer">
-      <ul>
-        <li><a href="https://github.com/idannyou" class="fa fa-github"></a></li>
-        <li><a href="https://www.linkedin.com/in/idannyou/" class="fa fa-linkedin"></a></li>
-        <li><a href="mailto:idannyou@gmail.com" class="fa fa-envelope-o" ></a></li>
-        <li><a href="https://dannyou.pro">&copy; Danny Ou</a></li>
-      </ul>
-    </footer>
-    <div id='modalbackground' class='hidden'>
-      <section id='modal' class='howtouse hidden'>
-        <p>
-          <b>
-            F(x):
-          </b>
-          Type in your equation with x as the input. (ex: sin(x))
-          <br />
-          <br />
-          <b>
-            Features: <br /><br/>
-          </b>
-          -Zoom in/out with mouse scroll <br/><br/>
-          -Pan in any direction by dragging and holding with your mouse<br/><br/>
-          -Specify number of x-points to evaluate. <br />
-          (ex: Number of Points = 100 (Default: 1000 points))<br/><br/>
-          -Specify the unit between each tick. <br/>
-          (ex: Size Between Ticks = 2 (Default: 1)) <br/><br/>
-          -Specify Min and Max for the X and Y of the window. <br/><br/>
-          -Tracer Coordinate: Check to get the (x,y) value of your function, then click on the graph. <br/><br/>
-          -Derivative: Must be Checked with the Tracer Coordinate option checked. <br/>
-          Derivative option shows an approximated tangent line at the tracer point in mx+b form. <br /><br/>
-          -Area Under the Curve: Approximates the area under the curve using Left End Point Riemann Sum <br/>
-          Note that the area is always positive.  <br/>
-          Input the number of Rectangles. The more rectangles, the more accurate the approximation. <br/>
-          Input the range (lower and upper bounds (x)) of interest.
-
-        </p>
-      </section>
-      <section id='modal' class='howtoinput hidden'>
-        <img src="./images/Demo_Function_Input.gif" />
-      </section>
-      <section id='modal' class='howtoder hidden'>
-        <img src="./images/Demo_Derivative.gif" />
-      </section>
-      <section id='modal' class='howtoarea hidden'>
-        <img src="./images/Demo_Integral.gif" />
-      </section>
-    </div>
-  </body>
-
-
+    </section>
+  </main>
+  <footer class="shell"><span>CalcuGraph</span><a href="https://dannyou.pro">© Danny Ou</a><div><a href="https://www.linkedin.com/in/idannyou/" aria-label="LinkedIn"><i class="fa fa-linkedin"></i></a><a href="mailto:idannyou@gmail.com" aria-label="Email Danny Ou"><i class="fa fa-envelope-o"></i></a></div></footer>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-heading"><h2 id="guide-title">Quick guide</h2><button id="guide-close" aria-label="Close guide">×</button></div>
+    <h3>Plot a function</h3><p>Enter an expression in x, such as sin(x), x^2, or sqrt(x). The graph updates as you type. Choose a library card to try an example.</p>
+    <h3>Move around</h3><p>Drag the graph to pan. Pinch, scroll, or use the zoom buttons to zoom. With the graph focused, use the arrow keys and + or −.</p>
+    <h3>Explore the curve</h3><p>Turn on Trace point and tap or move across the graph to read the function value. Tangent line shows the slope at that point. Area under curve estimates the unsigned area with left-endpoint rectangles.</p>
+    <h3>Adjust the window</h3><p>Open Graph settings to edit axis limits, sample points, or tick spacing. Reset view restores the initial window.</p>
+  </dialog>
+</body>
 </html>

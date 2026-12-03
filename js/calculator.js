@@ -1,4 +1,4 @@
-import $ from 'jquery/dist/jquery.min';
+import $ from 'jquery';
 import Graph, {initialWindow, format} from './graph';
 import Equation from './equation';
 import {drawIllustrations, presets} from './view';

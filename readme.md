@@ -18,6 +18,18 @@ Other features include drag-and-drop window movement, zoom in/out on any point v
 + Area Under the Curve approximate the area under the curve between the lower and upper bounds using Left End Point Riemann Sums.
 
 
+## Build and test
+
+Open `index.html` to use the checked-in calculator. To rebuild and run the browser tests, use Node.js 22.15 or newer and run the following from the repository root.
+
+```sh
+npm ci
+npx playwright install chromium --no-shell
+npm test
+```
+
+`npm test` rebuilds the production bundle and checks equation editing, plotting, tangent lines, area estimates, and mobile controls in Chromium. Use `npm run build` to regenerate the static bundle on its own.
+
 ## Technology
 
 ### CalcuGraph was built using:

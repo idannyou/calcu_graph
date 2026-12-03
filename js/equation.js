@@ -1,4 +1,4 @@
-import math from 'mathjs/dist/math.min';
+import { derivative, parse } from 'mathjs/number';
 
 const operators = ['arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'log', 'ln', 'abs', 'exp'];
 const functions = new Set(['asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'log10', 'log', 'abs', 'exp', 'sqrt']);
@@ -19,7 +19,7 @@ export default class Equation {
   constructor(field) {
     const source = expressionText(field);
     if (!source || source.length > 500) throw new Error('Enter a function of x.');
-    const node = math.parse(source);
+    const node = parse(source);
     node.traverse((part, path, parent) => {
       if (part.isSymbolNode) {
         const isFunction = parent && parent.isFunctionNode && path === 'fn';
@@ -36,18 +36,18 @@ export default class Equation {
 
   value(x) {
     try {
-      const y = this.compiled.eval({x});
+      const y = this.compiled.evaluate({x});
       return Number.isFinite(y) ? y : NaN;
     } catch (_) { return NaN; }
   }
 
   slope(x) {
     if (this.derivative === undefined) {
-      try { this.derivative = math.derivative(this.node, 'x').compile(); }
+      try { this.derivative = derivative(this.node, 'x').compile(); }
       catch (_) { this.derivative = null; }
     }
     if (this.derivative) {
-      try { return this.derivative.eval({x}); }
+      try { return this.derivative.evaluate({x}); }
       catch (_) { return NaN; }
     }
     const h = 0.00001 * Math.max(1, Math.abs(x));
